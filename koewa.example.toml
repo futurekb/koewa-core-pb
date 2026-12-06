@@ -1,0 +1,97 @@
+# koewa-core の設定の見本。koewa.toml にコピーして、パスを自分の環境に合わせる。
+# 書いていない項目は既定値（koewa-suite と同じ値）になる。
+
+[models]
+# HF 形式の Whisper（openai/whisper-large-v3-turbo のスナップショットのフォルダ）
+whisper_dir = "C:/Users/<you>/.cache/huggingface/hub/models--openai--whisper-large-v3-turbo/snapshots/<rev>"
+# Irodori-TTS の重み（Aratako/Irodori-TTS-500M-v3 の model.safetensors）
+tts_model = "C:/Users/<you>/.cache/huggingface/hub/models--Aratako--Irodori-TTS-500M-v3/snapshots/<rev>/model.safetensors"
+# DACVAE のデコーダ（tools/export_dacvae_decoder.py で書き出したもの）
+tts_decoder = "outputs/dacvae_decoder.safetensors"
+# llm-jp/llm-jp-3-150m のスナップショットのフォルダ（tokenizer.json がある所）
+tts_tokenizer_dir = "C:/Users/<you>/.cache/huggingface/hub/models--llm-jp--llm-jp-3-150m/snapshots/<rev>"
+# 声（koewa-suite の voices/*.speaker.safetensors）
+voice = "C:/code/<koewa-suite>/voices/<声>.speaker.safetensors"
+# 記憶のベクトル化（cl-nagoya/ruri-v3-30m のフォルダ: config.json・tokenizer.json・model.safetensors。147 MB）。
+# [memory] retrieval = "vector" のときだけ要る。CPU で動かす（GPU には載せない）
+# embedding_dir = "C:/Users/<you>/.cache/huggingface/hub/models--cl-nagoya--ruri-v3-30m/snapshots/<rev>"
+# 声紋（スピーカーでの割り込みを本人の声のときだけ確定する。[talk] voiceprint）
+# speaker_model = "C:/Users/<you>/.cache/huggingface/hub/models--Wespeaker--wespeaker-voxceleb-resnet34-LM/snapshots/<rev>/voxceleb_resnet34_LM.onnx"
+
+[llm]
+# llama（既定。Ollama に付いてくる llama-server を起動する）か ollama
+backend = "llama"
+model = "gemma4:26b-a4b-it-qat"
+# port = 8092
+# max_tokens = 120
+# cpu_moe_layers = 24      # MoE の専門家を CPU に置く層の数（空なら全部）。12 GB の GPU で 24 にすると、生成が約 16% 速く、起動が 23 秒→8 秒（20 以下・0 は Whisper・TTS と合わせて載らない）
+
+[audio]
+# デバイスの名前の一部（Windows の既定のデバイスが会話に向かないことがあるので、名前で選ぶ）
+# mic = "USBマイク"
+# speaker = "Soundcore"
+# aec = "auto"            # 回り込みの除去（auto: 出力がヘッドホンなら切り、スピーカーなら入れる / on / off）
+# level_voice = true      # 合成した声の大きさを文ごとに揃える
+# limit_voice = true      # 音量の上限（鳴らす音の大きいところをその場で抑える）
+
+[talk]
+# barge_in = true          # 読み上げ中に話したら止める
+# duck = false             # 割り込みかもしれない音で、確かめる間 AI の声を絞る（スピーカーだと AI 自身の声でも絞り、声の大きさが揺れる）
+# voiceprint = "auto"      # 読み上げ中の割り込みを声紋で本人と確かめてから止める（auto: スピーカーのときだけ / on / off）。確定は 0.3 秒 → 0.5〜1.0 秒。[models] speaker_model が要る。声紋は AI が黙っている間の発話から自動で作る
+# echo_margin_db = 6.0     # 読み上げ中は、スピーカーの回り込みのぶん、割り込みのしきい値を上げる
+# prefill = true           # 話している間に、途中の文字起こしで返答の依頼を読ませておく
+# short_replies = true     # 返事を一文（長くても二文）にする
+# memory_before_history = true  # あらすじと基本情報をシステムプロンプトから出し、履歴の前に置く（記憶を書き換えたあとの返答の遅れを縮める）
+# remember = true          # 会話から覚える（4 往復ごとに記憶を整理する。llama-server の VRAM が約 0.5 GB 増える）
+# speak_first_sentence = true  # 返答の最初の文を書いたら読み始める（続きはその間に書かせる。llama-server だけ）
+# own_views = true        # 自分の気持ちと意見を持たせる（相手に合わせるだけの返事・同じ書き出しを減らす）
+# mood = true             # 気分と相手との距離（相手の言葉で動き、25 分で半分戻る。声ごとに保存）
+# reflect = true          # 記憶の整理のあと、気持ち・思い出・自分の好き嫌いを LLM で振り返る（mood と remember が要る）
+# own_day = true          # 自分の小さな一日（朝・昼・夕方・夜）を 1 日 1 回 LLM で書き、自分のことを聞かれたとき・話をせがまれたときの種にする（mood が要る）
+# ask_back = true         # 聞き取りがあいまいな語（Whisper の確率が低い所）を伝え、話に合わなければ聞き返してもらう
+# voice_cues = true       # 相手の声の様子（大きさ・高さ・速さ・間・笑い）を、いつもからはっきり外れたときだけ短い注で伝える。声は測るだけで保存しない
+# persona_guard = true    # 一人称の言い間違いを直し、口調がずれたら次の 1 回だけ注意を添える
+# mirror_words = true     # 相手の呼び方（「おかん」）・口癖に寄せる注と、前に聞き違えた語の注を添える
+# time_sense = true       # 時間の流れを添える（前回の会話はいつか・今回はいつからか。30 分空いたら履歴に境目の印）
+# backchannel = "auto"     # 相手の話の間に相づち（auto: 出力がヘッドホンなら鳴らし、スピーカーなら記録だけ / on / log / off）
+# pause_emotion = true     # 返答に「間」と息遣い・感情を出す（プロンプト誘発＋かたまりの間の無音＋感情の印 [[fear]]／[[sad]] の反映）
+# pause_comma_ms = 160     # かたまりの間の無音: 読点のあと
+# pause_sentence_ms = 320  # かたまりの間の無音: 句点のあと
+# pause_exclamation_ms = 380  # かたまりの間の無音: 「！」「？」のあと
+# pause_ellipsis_ms = 650  # かたまりの間の無音: 「…」「ーー」のあと
+
+[storage]
+# dir = "data"             # 会話の履歴と記憶の保存（相対パスなら設定ファイルの隣から）
+# save_history = true      # 往復を保存し、次に始めたときに続きから話す
+
+[memory]
+# retrieval = "bigram"      # 覚えていることの思い出し方。"bigram"（文字の一致。従来どおり）か "vector"（意味の近さ。[models] embedding_dir が要る）。
+#                           # vector は言い換えでも思い出し、履歴の外の昔の往復も添える。ベクトルは DB に置き、会話が止まっている間に作る
+# recall_exchanges = 2      # vector のとき、添える昔の往復の上限（覚えていることの枠 12 件に数える）
+# recall_min_score = 0.5    # 昔の往復を添える類似度の下限（0〜1。上げると添えにくく、下げると関係の薄い往復も添える）
+# recall_wait_ms = 150      # 返答を頼むときに思い出しを待つ上限（ms）。過ぎたらこの回は bigram で選ぶ
+# associate = false         # 連想（vector のときだけ）。会話の合間に LLM が人・場所・ものなどの概念と関係を取り出してつなぎ、
+#                           # 「桜」→「母と静岡で花見した話」のように、言葉から昔の話をたどる。つながりは数回に 1 回だけ添える
+# history_turns = 12        # 短期記憶: 依頼に入れる直近の往復数。窓の外の話は思い出し（vector）とあらすじで補う。
+#                           # 減らすと依頼は短く速くなるが、窓から出た話は思い出しに頼る（実機で確かめてから変える）
+# history_step = 4          # 窓を超えたら、この往復数だけ溜めてまとめて縮める（縮めるたびに履歴を読み直す）
+
+[body]
+# enabled = true           # 体のリズム（眠気・空腹・話し疲れ）を伝える。寝る時間に話しかけると寝ぼけ、夜更かしすると眠くなる
+# sleep_hour = 0.5         # キャラの寝る時刻（時。0.5 なら 0:30）
+# wake_hour = 7.5          # キャラの起きる時刻
+
+[weather]
+# enabled = false          # 今の天気と今日・明日の気温を Open-Meteo から取り、話に添える（API キー不要。30 分ごとに裏で取り直す）
+# latitude = 34.69         # 緯度。外に送るのはこの緯度・経度だけ（小数 2 桁に丸める）。市くらいの粗さで足りる
+# longitude = 135.50       # 経度
+# place = "大阪"            # 話に出す地名。空なら出さない
+
+[stt]
+# hotwords = "ひより、カンタ"   # Whisper に先に見せる語（「、」区切り）。書かなければ人格の名前（ai_name・user_name・user_call）をカタカナにして使う。"" で無し
+# learn_hotwords = true   # 会話で覚えた語（聞き違いを訂正して言い直した語・はっきり 2 日聞いた固有名詞）を、起動のときに語彙の後ろへ足す
+
+[profile]
+# koewa-suite から人格を取り込んでいれば、それに書いた項目だけ上書きする
+# ai_name = "ひより"
+# user_call = ""

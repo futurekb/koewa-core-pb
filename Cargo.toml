@@ -1,0 +1,51 @@
+[workspace]
+# app/ は画面（eframe）。ライブラリ側の cargo test を軽く保つため、eframe は app にだけ入れる
+members = ["app"]
+
+[package]
+name = "koewa-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+cpal = "0.16"
+crossbeam-channel = "0.5"
+rubato = "0.16"
+tracing = "0.1"
+candle-core = "0.9"
+candle-nn = "0.9"
+# 記憶のベクトル化（ruri-v3 の ModernBERT。CPU だけで使う。#105）
+candle-transformers = { version = "0.9", default-features = false }
+rayon = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+flate2 = "1"
+realfft = "3.5"
+half = "2.7"
+regex = "1"
+tokenizers = { version = "0.22", default-features = false, features = ["onig"] }
+unicode-normalization = "0.1"
+safetensors = "0.8.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.154"
+toml = "0.9"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+ureq = "3.5.2"
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "tracing", "download-binaries", "tls-native", "copy-dylibs", "api-24"] }
+
+[target.'cfg(windows)'.dependencies]
+# llama-server を Job Object に入れ、このプロセスが落ちても一緒に止まるようにする
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+
+[features]
+# RTX 3060 などで動かすとき: cargo build --release --features cuda
+# ビルドには CUDA ツールキット（nvcc）が要る。
+cuda = ["candle-core/cuda", "candle-nn/cuda"]
+cudnn = ["cuda", "candle-core/cudnn"]
+
+[dev-dependencies]
+tempfile = "3.27.0"
+tracing-subscriber = "0.3"
+
+[build-dependencies]
+cc = "1.12"
