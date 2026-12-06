@@ -1,0 +1,33 @@
+﻿[package]
+name = "koewa"
+version = "0.1.0"
+edition = "2024"
+description = "Koewa の会話モード（画面）"
+
+[dependencies]
+koewa-core = { path = ".." }
+anyhow = "1.0.105"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+crossbeam-channel = "0.5"
+# wgpu（既定）は windows の版がぶつかってビルドできないので、OpenGL（glow）で描く。
+# accesskit: 画面の部品を読み上げソフトや操作の自動化（UWSC2 など）から見えるようにする
+eframe = { version = "0.37", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+ttf-parser = "0.25"
+
+[build-dependencies]
+# exe にアイコンを入れる（koewa.rc。rc.exe は Windows SDK のもの）
+embed-resource = "3.0.6"
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+# 起動できないときのメッセージボックス
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[features]
+# GPU で動かすとき: cargo build --release -p koewa --features cudnn
+cuda = ["koewa-core/cuda"]
+cudnn = ["koewa-core/cudnn"]
