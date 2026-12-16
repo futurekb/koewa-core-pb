@@ -977,9 +977,9 @@ mod tests {
     #[test]
     fn hints_katakana_name_only_when_it_differs() {
         let hira = Profile { ai_name: "ひより".into(), ..Profile::default() };
-        assert!(build_system_prompt(&hira, &Memory::default(), true, true).contains("「ひより」とカタカナで書かれていても"));
+        assert!(build_system_prompt(&hira, &Memory::default(), true, true).contains("「ヒヨリ」とカタカナで書かれていても"));
         assert!(!build_system_prompt(&hira, &Memory::default(), false, true).contains("カタカナで書かれていても"));
-        let kata = Profile { ai_name: "ひより".into(), ..Profile::default() };
+        let kata = Profile { ai_name: "ヒヨリ".into(), ..Profile::default() };
         assert!(!build_system_prompt(&kata, &Memory::default(), true, true).contains("カタカナで書かれていても"));
     }
 

@@ -731,6 +731,8 @@ impl Ctx<'_> {
 /// 会話を始めて、stop が立つかエラーになるまで続ける（読み込みの途中でも stop で抜ける）。
 /// volume は AI の声（相づちも）の音量。会話の途中で変えてもよい
 pub fn run(cfg: &Config, device: &str, stop: Arc<AtomicBool>, volume: Volume, emit: &mut dyn FnMut(TalkEvent)) -> Result<()> {
+    // 重みが足りないときは、音声デバイスを開く前に全部まとめて知らせる
+    cfg.check_model_files()?;
     // 同じ USB 機器のマイクとスピーカーを使うとき、マイクを先に開くとスピーカーが開けないことがある
     let player = Player::open_with(cfg.audio.speaker.as_deref(), volume, cfg.audio.limit_voice)?;
     let mut backchannel = Backchannel::new(cfg.talk.backchannel, &player.device_name);

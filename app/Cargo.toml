@@ -1,6 +1,7 @@
 ﻿[package]
 name = "koewa"
 version = "0.1.0"
+license = "PolyForm-Noncommercial-1.0.0"
 edition = "2024"
 description = "Koewa の会話モード（画面）"
 

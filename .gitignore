@@ -3,3 +3,16 @@ target/
 *.pth
 outputs/
 dist/
+
+# scripts/setup.ps1 が作るもの（モデル・声・設定・履歴はコミットしない）
+models/
+voices/
+data/
+.venv-setup/
+koewa.toml
+koewa.ui.toml
+koewa.log
+*.part
+
+# tools/make_icon.py が作るアイコン（バイナリはリポジトリに入れない）
+app/assets/

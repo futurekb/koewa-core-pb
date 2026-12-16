@@ -1,5 +1,6 @@
-//! 設定ファイル（TOML。exe の隣の koewa.toml など）。書いていない項目は既定値（koewa-suite と同じ値）になる。
+//! 設定ファイル（TOML。exe の隣の koewa.toml など）。書いていない項目は既定値になる。
 //! 重みのある場所は環境ごとに違うので、パスは必ず設定ファイルに書く（koewa.example.toml が見本）。
+//! 相対パスは設定ファイルのあるフォルダから読む（起動したフォルダには依らない）。
 
 use crate::llm::prompt::Profile;
 use anyhow::{Context, Result};
@@ -41,11 +42,11 @@ pub struct ModelPaths {
     pub whisper_dir: PathBuf,
     /// Irodori-TTS の model.safetensors
     pub tts_model: PathBuf,
-    /// DACVAE のデコーダ（tools/export_dacvae_decoder.py で書き出したもの）
+    /// DACVAE のデコーダ（tools/convert_dacvae.py で weights.pth から変換したもの）
     pub tts_decoder: PathBuf,
     /// llm-jp-3-150m のトークナイザのフォルダ
     pub tts_tokenizer_dir: PathBuf,
-    /// 声（koewa-suite の voices/*.speaker.safetensors）
+    /// 声（examples/make_voice.rs で参照音声から作る *.speaker.safetensors）
     pub voice: PathBuf,
     /// 記憶のベクトル化のモデル（cl-nagoya/ruri-v3-30m のフォルダ: config.json・tokenizer.json・model.safetensors）。
     /// [memory] retrieval = "vector" のときだけ使う。CPU で動かす（GPU には載せない）
@@ -412,10 +413,73 @@ impl ProfileConfig {
 
 impl Config {
     pub fn load(path: &Path) -> Result<Self> {
-        let text = std::fs::read_to_string(path).with_context(|| format!("設定ファイル {} を読めない", path.display()))?;
+        let text = std::fs::read_to_string(path)
+            .with_context(|| format!("設定ファイル {} を読めない（scripts\\setup.ps1 で作れる）", path.display()))?;
         let mut c = Self::parse(&text).with_context(|| format!("設定ファイル {} が読めない", path.display()))?;
         c.base_dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        // 相対パスは設定ファイルのあるフォルダ基準にする（exe をどこから起動しても同じ場所を読む）
+        let base = c.base_dir.clone();
+        let resolve = |p: &mut PathBuf| {
+            if p.is_relative() {
+                *p = base.join(&*p);
+            }
+        };
+        resolve(&mut c.models.whisper_dir);
+        resolve(&mut c.models.tts_model);
+        resolve(&mut c.models.tts_decoder);
+        resolve(&mut c.models.tts_tokenizer_dir);
+        resolve(&mut c.models.voice);
+        if let Some(p) = &mut c.models.embedding_dir {
+            resolve(p);
+        }
+        if let Some(p) = &mut c.models.speaker_model {
+            resolve(p);
+        }
+        if let Some(p) = &mut c.llm.llama_server_exe {
+            resolve(p);
+        }
         Ok(c)
+    }
+
+    /// 重み・トークナイザ・声のファイルがそろっているか確かめる。
+    /// 足りないものを全部まとめて知らせる（1つ直しては次で止まる、を避ける）。
+    pub fn check_model_files(&self) -> Result<()> {
+        let m = &self.models;
+        let mut missing: Vec<String> = Vec::new();
+        let mut need_file = |label: &str, p: &Path| {
+            if !p.is_file() {
+                missing.push(format!("{label}: {}", p.display()));
+            }
+        };
+        need_file("[models] whisper_dir の config.json", &m.whisper_dir.join("config.json"));
+        need_file("[models] whisper_dir の model.safetensors", &m.whisper_dir.join("model.safetensors"));
+        need_file("[models] whisper_dir の tokenizer.json", &m.whisper_dir.join("tokenizer.json"));
+        need_file("[models] tts_model", &m.tts_model);
+        need_file("[models] tts_decoder", &m.tts_decoder);
+        need_file("[models] tts_tokenizer_dir の tokenizer.json", &m.tts_tokenizer_dir.join("tokenizer.json"));
+        need_file("[models] tts_tokenizer_dir の tokenizer_config.json", &m.tts_tokenizer_dir.join("tokenizer_config.json"));
+        need_file("[models] voice", &m.voice);
+        if self.memory.retrieval == Retrieval::Vector {
+            if let Some(dir) = &m.embedding_dir {
+                need_file("[models] embedding_dir の config.json", &dir.join("config.json"));
+                need_file("[models] embedding_dir の tokenizer.json", &dir.join("tokenizer.json"));
+                need_file("[models] embedding_dir の model.safetensors", &dir.join("model.safetensors"));
+            }
+        }
+        if self.talk.voiceprint != VoiceprintMode::Off {
+            if let Some(p) = &m.speaker_model {
+                need_file("[models] speaker_model", p);
+            }
+        }
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            anyhow::bail!(
+                "モデルのファイルが足りない（{} 件）:\n  {}\nscripts\\setup.ps1 を実行するか、koewa.toml のパスを直す",
+                missing.len(),
+                missing.join("\n  ")
+            )
+        }
     }
 
     /// 保存のフォルダ
@@ -556,6 +620,36 @@ backchannel = \"yes\"
         assert!(Config::parse(&format!("{MIN}\n[memory]\nhistory_turns = 65\n")).is_err());
         assert!(Config::parse(&format!("{MIN}\n[memory]\nhistory_step = 0\n")).is_err());
         assert!(Config::parse(&format!("{MIN}\n[memory]\nhistory_turns = 3\n")).is_err(), "既定の step 4 は窓より長い");
+        Ok(())
+    }
+
+    #[test]
+    fn relative_model_paths_resolve_next_to_the_config() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("koewa.toml");
+        std::fs::write(&path, MIN)?;
+        let c = Config::load(&path)?;
+        assert_eq!(c.models.tts_model, dir.path().join("m.safetensors"));
+        assert_eq!(c.models.voice, dir.path().join("v.speaker.safetensors"));
+        // 足りないファイルはまとめて知らせる
+        let err = c.check_model_files().unwrap_err().to_string();
+        assert!(err.contains("tts_model") && err.contains("voice") && err.contains("setup.ps1"), "{err}");
+        // そろえば通る
+        for rel in [
+            "w/config.json",
+            "w/model.safetensors",
+            "w/tokenizer.json",
+            "m.safetensors",
+            "d.safetensors",
+            "tok/tokenizer.json",
+            "tok/tokenizer_config.json",
+            "v.speaker.safetensors",
+        ] {
+            let p = dir.path().join(rel);
+            std::fs::create_dir_all(p.parent().unwrap())?;
+            std::fs::write(p, b"x")?;
+        }
+        c.check_model_files()?;
         Ok(())
     }
 

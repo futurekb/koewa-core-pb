@@ -99,8 +99,8 @@ mod tests {
 
     #[test]
     fn builds_katakana_words_without_empties() {
-        assert_eq!(build_hotwords(&["ひより", "カンタ"]), "ひより、カンタ");
-        assert_eq!(build_hotwords(&["ひより", "", "  ", "ひより"]), "ひより");
+        assert_eq!(build_hotwords(&["ひより", "カンタ"]), "ヒヨリ、カンタ");
+        assert_eq!(build_hotwords(&["ひより", "", "  ", "ひより"]), "ヒヨリ");
         assert_eq!(build_hotwords(&["", ""]), "");
         assert_eq!(build_hotwords(&["Aoi", "かんた"]), "Aoi、カンタ");
     }

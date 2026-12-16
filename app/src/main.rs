@@ -72,11 +72,20 @@ fn run() -> Result<()> {
         .map_err(|e| anyhow!("画面を開けない: {e}"))
 }
 
-/// ウィンドウとタスクバーのアイコン（exe のアイコンと同じ絵。tools/make_icon.py で作る）
+/// ウィンドウとタスクバーのアイコン（exe のアイコンと同じ絵。tools/make_icon.py で作る）。
+/// アイコン画像はリポジトリに無いので、無いままビルドしたときは既定のアイコンになる
+/// （build.rs が assets/koewa.png を OUT_DIR に写し、koewa_has_icon を立てる）。
 fn window_icon() -> Option<eframe::egui::IconData> {
-    eframe::icon_data::from_png_bytes(include_bytes!("../assets/koewa.png"))
-        .inspect_err(|e| tracing::warn!("アイコンを読めない（既定のアイコンで続ける）: {e}"))
-        .ok()
+    #[cfg(koewa_has_icon)]
+    {
+        eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("OUT_DIR"), "/koewa.png")))
+            .inspect_err(|e| tracing::warn!("アイコンを読めない（既定のアイコンで続ける）: {e}"))
+            .ok()
+    }
+    #[cfg(not(koewa_has_icon))]
+    {
+        None
+    }
 }
 
 /// koewa-suite の記憶と履歴を取り込み、結果を知らせる

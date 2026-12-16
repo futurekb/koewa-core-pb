@@ -11,7 +11,7 @@ cargo clippy -q --all-targets
 CUDA_COMPUTE_CAP=86 cargo clippy -q --features cuda --all-targets   # CUDA を触ったとき（nvcc が要る。GPU は要らない）
 ```
 
-TTS の移植は PyTorch 版との一致で確かめる（重みが要るのでテストには入れていない）。手順は README の「PyTorch 版との一致を確かめる」。
+TTS の移植は PyTorch 版との一致で確かめる（重みが要るのでテストには入れていない）。手順は tools/dump_*_ref.py と examples/check_*.rs の冒頭コメント。
 移植した部品を変えたら、差の最大値を PR の「テスト」に書く。
 
 ## 約束ごと

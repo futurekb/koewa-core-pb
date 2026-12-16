@@ -1,22 +1,24 @@
-# koewa-core の設定の見本。koewa.toml にコピーして、パスを自分の環境に合わせる。
-# 書いていない項目は既定値（koewa-suite と同じ値）になる。
+# koewa-core の設定の見本。scripts\setup.ps1 を実行すると、この形の koewa.toml が自動で作られる。
+# 手で作る場合は koewa.toml にコピーして、パスを自分の環境に合わせる。
+# 相対パスは koewa.toml のあるフォルダ基準。書いていない項目は既定値になる。
 
 [models]
-# HF 形式の Whisper（openai/whisper-large-v3-turbo のスナップショットのフォルダ）
-whisper_dir = "C:/Users/<you>/.cache/huggingface/hub/models--openai--whisper-large-v3-turbo/snapshots/<rev>"
+# HF 形式の Whisper（openai/whisper-large-v3-turbo。config.json・model.safetensors・tokenizer.json のあるフォルダ）
+whisper_dir = "models/whisper-large-v3-turbo"
 # Irodori-TTS の重み（Aratako/Irodori-TTS-500M-v3 の model.safetensors）
-tts_model = "C:/Users/<you>/.cache/huggingface/hub/models--Aratako--Irodori-TTS-500M-v3/snapshots/<rev>/model.safetensors"
-# DACVAE のデコーダ（tools/export_dacvae_decoder.py で書き出したもの）
-tts_decoder = "outputs/dacvae_decoder.safetensors"
-# llm-jp/llm-jp-3-150m のスナップショットのフォルダ（tokenizer.json がある所）
-tts_tokenizer_dir = "C:/Users/<you>/.cache/huggingface/hub/models--llm-jp--llm-jp-3-150m/snapshots/<rev>"
-# 声（koewa-suite の voices/*.speaker.safetensors）
-voice = "C:/code/<koewa-suite>/voices/<声>.speaker.safetensors"
+tts_model = "models/irodori-tts-500m-v3/model.safetensors"
+# DACVAE のデコーダ（Aratako/Semantic-DACVAE-Japanese-32dim の weights.pth を
+# tools/convert_dacvae.py で変換したもの）
+tts_decoder = "models/dacvae_decoder.safetensors"
+# llm-jp/llm-jp-3-150m のトークナイザのフォルダ（tokenizer.json・tokenizer_config.json）
+tts_tokenizer_dir = "models/llm-jp-3-150m"
+# 声（examples/make_voice.rs で参照音声から作る *.speaker.safetensors）
+voice = "voices/sample.speaker.safetensors"
 # 記憶のベクトル化（cl-nagoya/ruri-v3-30m のフォルダ: config.json・tokenizer.json・model.safetensors。147 MB）。
 # [memory] retrieval = "vector" のときだけ要る。CPU で動かす（GPU には載せない）
-# embedding_dir = "C:/Users/<you>/.cache/huggingface/hub/models--cl-nagoya--ruri-v3-30m/snapshots/<rev>"
+# embedding_dir = "models/ruri-v3-30m"
 # 声紋（スピーカーでの割り込みを本人の声のときだけ確定する。[talk] voiceprint）
-# speaker_model = "C:/Users/<you>/.cache/huggingface/hub/models--Wespeaker--wespeaker-voxceleb-resnet34-LM/snapshots/<rev>/voxceleb_resnet34_LM.onnx"
+# speaker_model = "models/wespeaker/voxceleb_resnet34_LM.onnx"
 
 [llm]
 # llama（既定。Ollama に付いてくる llama-server を起動する）か ollama
@@ -92,6 +94,10 @@ model = "gemma4:26b-a4b-it-qat"
 # learn_hotwords = true   # 会話で覚えた語（聞き違いを訂正して言い直した語・はっきり 2 日聞いた固有名詞）を、起動のときに語彙の後ろへ足す
 
 [profile]
-# koewa-suite から人格を取り込んでいれば、それに書いた項目だけ上書きする
+# 人格。書いた項目だけ既定値（ひより・やわらかいタメ口など）を上書きする
 # ai_name = "ひより"
+# first_person = "私"
+# personality = "明るくて聞き上手。少しおっとりしている。"
+# tone = "やわらかいタメ口"
+# user_name = ""
 # user_call = ""
