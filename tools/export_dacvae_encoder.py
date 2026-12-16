@@ -1,4 +1,5 @@
 """DACVAE のエンコーダ部分だけを safetensors に書き出す（weight_norm は畳み込み済み）。
+公開の weights.pth から作るだけなら tools/convert_dacvae.py を使う（koewa-suite 不要）。こちらは PyTorch 版との一致確認用。
 あわせて、参照音声を PyTorch 版で処理した結果（前処理した波形・潜在・話者の状態）を書く（candle 版との一致の確認用）。
 使い方: python -I tools/export_dacvae_encoder.py <koewa-suite> <weights.pth> <出力.safetensors> [<参照.wav> <model.safetensors> <参照の出力.safetensors>]
 """

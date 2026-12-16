@@ -1,4 +1,5 @@
 """DACVAE のデコーダ部分だけを safetensors に書き出す（weight_norm は畳み込み済み）。
+公開の weights.pth から作るだけなら tools/convert_dacvae.py を使う（koewa-suite 不要）。こちらは PyTorch 版との一致確認用。
 あわせて参照用のデコード結果を保存する（candle 版との一致テスト用）。
 使い方: python -I tools/export_dacvae_decoder.py <koewa-suite> <weights.pth> <出力.safetensors> [<rfdit_ref.safetensors>]
 """
